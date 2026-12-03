@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Radar de Voos</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen">
+
+  <div class="max-w-5xl mx-auto px-6 py-10">
+
+    <!-- Cabecalho -->
+    <header class="mb-8 flex items-start justify-between flex-wrap gap-4">
+      <div>
+        <h1 class="text-3xl font-bold tracking-tight">Radar de Voos</h1>
+        <p class="text-slate-400 mt-1">
+          <span class="font-mono">NVT</span>
+          <span class="mx-2 text-slate-600">&rarr;</span>
+          <span class="font-mono">GIG / SDU</span>
+          <span class="ml-3 text-slate-500">&middot; monitoramento de precos</span>
+        </p>
+      </div>
+      <span id="badge" class="text-sm px-3 py-1.5 rounded-full border"></span>
+    </header>
+
+    <!-- Cards de resumo -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800">
+        <p class="text-slate-400 text-sm">Menor preco atual</p>
+        <p id="card-menor" class="text-2xl font-bold text-emerald-400 mt-1">--</p>
+      </div>
+      <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800">
+        <p class="text-slate-400 text-sm">Limite de alerta</p>
+        <p class="text-2xl font-bold mt-1">R$ 700,00</p>
+      </div>
+      <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800">
+        <p class="text-slate-400 text-sm">Ultima verificacao</p>
+        <p id="card-ultima" class="text-2xl font-bold mt-1">--</p>
+      </div>
+      <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800">
+        <p class="text-slate-400 text-sm">Verificacoes registradas</p>
+        <p id="card-total" class="text-2xl font-bold mt-1">0</p>
+      </div>
+    </section>
+
+    <!-- Grafico -->
+    <section class="bg-slate-900 rounded-2xl p-6 border border-slate-800 mb-8">
+      <h2 class="font-semibold mb-1">Evolucao do preco</h2>
+      <p class="text-slate-500 text-sm mb-4">
+        Preco mais barato encontrado em cada verificacao (linha tracejada = seu limite).
+      </p>
+      <canvas id="grafico"></canvas>
+      <p id="sem-dados" class="hidden text-slate-500 text-sm py-16 text-center">
+        Ainda nao ha dados. Rode <span class="font-mono text-slate-300">python radar_voos.py --demo</span>
+        e depois gere o dashboard novamente.
+      </p>
+    </section>
+
+    <!-- Tabela -->
+    <section class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-800">
+        <h2 class="font-semibold">Historico de verificacoes</h2>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-slate-800/50 text-slate-400">
+            <tr>
+              <th class="text-left px-5 py-3 font-medium">Verificado em</th>
+              <th class="text-left px-5 py-3 font-medium">Rota</th>
+              <th class="text-left px-5 py-3 font-medium">Ida</th>
+              <th class="text-left px-5 py-3 font-medium">Volta</th>
+              <th class="text-left px-5 py-3 font-medium">Cias</th>
+              <th class="text-right px-5 py-3 font-medium">Preco</th>
+              <th class="text-right px-5 py-3 font-medium">Status</th>
+            </tr>
+          </thead>
+          <tbody id="linhas" class="divide-y divide-slate-800"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="text-slate-600 text-xs mt-6 text-center">
+      Gerado automaticamente a partir de <span class="font-mono">radar_voos.db</span>
+      &middot; atualize rodando <span class="font-mono">python gerar_dashboard.py</span>
+    </p>
+
+  </div>
+
+  <script>
+    // Dados injetados pelo Python:
+    const DADOS = [{"t": "03/12 23:02", "p": 495.42, "rota": "NVT → SDU", "origem": "NVT", "destino": "SDU", "ida": "2026-05-10", "volta": "2026-05-17", "cias": "AD, AD", "ok": true}, {"t": "03/12 23:02", "p": 494.58, "rota": "NVT → GIG", "origem": "NVT", "destino": "GIG", "ida": "2026-05-20", "volta": "2026-05-28", "cias": "AD, AD", "ok": true}, {"t": "03/12 23:02", "p": 504.2, "rota": "NVT → GIG", "origem": "NVT", "destino": "GIG", "ida": "2026-05-06", "volta": "2026-05-11", "cias": "G3, G3", "ok": true}, {"t": "03/12 23:02", "p": 492.54, "rota": "NVT → SDU", "origem": "NVT", "destino": "SDU", "ida": "2026-05-11", "volta": "2026-05-21", "cias": "LA, LA", "ok": true}, {"t": "03/12 23:02", "p": 493.41, "rota": "NVT → SDU", "origem": "NVT", "destino": "SDU", "ida": "2026-05-16", "volta": "2026-05-26", "cias": "LA, LA", "ok": true}, {"t": "03/12 23:02", "p": 498.29, "rota": "NVT → SDU", "origem": "NVT", "destino": "SDU", "ida": "2026-05-10", "volta": "2026-05-18", "cias": "G3, AD", "ok": true}, {"t": "03/12 23:02", "p": 493.5, "rota": "NVT → GIG", "origem": "NVT", "destino": "GIG", "ida": "2026-05-13", "volta": "2026-05-23", "cias": "G3, G3", "ok": true}, {"t": "03/12 23:02", "p": 511.54, "rota": "NVT → SDU", "origem": "NVT", "destino": "SDU", "ida": "2026-05-07", "volta": "2026-05-16", "cias": "G3, G3", "ok": true}, {"t": "03/12 23:02", "p": 503.26, "rota": "NVT → SDU", "origem": "NVT", "destino": "SDU", "ida": "2026-05-06", "volta": "2026-05-17", "cias": "AD, AD", "ok": true}, {"t": "03/12 23:02", "p": 500.78, "rota": "NVT → SDU", "origem": "NVT", "destino": "SDU", "ida": "2026-05-17", "volta": "2026-05-22", "cias": "G3, AD", "ok": true}];
+    const LIMITE = 700.0;
+
+    // ---------- Cards ----------
+    const fmt = (v) => "R$ " + v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const ultimo = DADOS.length ? DADOS[DADOS.length - 1] : null;
+
+    document.getElementById("card-total").textContent = DADOS.length;
+    if (ultimo) {
+      document.getElementById("card-menor").textContent = fmt(ultimo.p);
+      document.getElementById("card-ultima").textContent = ultimo.t;
+      const badge = document.getElementById("badge");
+      if (ultimo.ok) {
+        badge.textContent = "Abaixo do limite";
+        badge.className = "text-sm px-3 py-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/10 text-emerald-300";
+      } else {
+        badge.textContent = "Acima do limite";
+        badge.className = "text-sm px-3 py-1.5 rounded-full border border-amber-500/40 bg-amber-500/10 text-amber-300";
+      }
+    } else {
+      const badge = document.getElementById("badge");
+      badge.textContent = "Sem dados";
+      badge.className = "text-sm px-3 py-1.5 rounded-full border border-slate-700 bg-slate-800 text-slate-400";
+    }
+
+    // ---------- Tabela ----------
+    const tbody = document.getElementById("linhas");
+    [...DADOS].reverse().forEach((d) => {
+      const tr = document.createElement("tr");
+      tr.className = "hover:bg-slate-800/30";
+      const statusOk = '<span class="text-emerald-400">abaixo</span>';
+      const statusNao = '<span class="text-slate-400">acima</span>';
+      tr.innerHTML =
+        '<td class="px-5 py-3 text-slate-300">' + d.t + "</td>" +
+        '<td class="px-5 py-3 font-mono text-slate-200">' + d.rota + "</td>" +
+        '<td class="px-5 py-3 text-slate-400">' + (d.ida || "-") + "</td>" +
+        '<td class="px-5 py-3 text-slate-400">' + (d.volta || "-") + "</td>" +
+        '<td class="px-5 py-3 text-slate-400">' + (d.cias || "-") + "</td>" +
+        '<td class="px-5 py-3 text-right font-semibold">' + fmt(d.p) + "</td>" +
+        '<td class="px-5 py-3 text-right">' + (d.ok ? statusOk : statusNao) + "</td>";
+      tbody.appendChild(tr);
+    });
+
+    // ---------- Grafico (Canvas puro) ----------
+    const canvas = document.getElementById("grafico");
+    const ctx = canvas.getContext("2d");
+
+    function desenhar() {
+      if (!DADOS.length) {
+        canvas.style.display = "none";
+        document.getElementById("sem-dados").classList.remove("hidden");
+        return;
+      }
+      const dpr = window.devicePixelRatio || 1;
+      const largura = canvas.parentElement.clientWidth;
+      const altura = 280;
+      canvas.style.width = "100%";
+      canvas.style.height = altura + "px";
+      canvas.width = largura * dpr;
+      canvas.height = altura * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, largura, altura);
+
+      const pad = { top: 20, right: 20, bottom: 42, left: 78 };
+      const w = largura - pad.left - pad.right;
+      const h = altura - pad.top - pad.bottom;
+
+      const precos = DADOS.map((d) => d.p);
+      let min = Math.min(...precos, LIMITE);
+      let max = Math.max(...precos, LIMITE);
+      const folga = (max - min) * 0.15 || 50;
+      min -= folga; max += folga;
+
+      const x = (i) => pad.left + (DADOS.length === 1 ? w / 2 : (i / (DADOS.length - 1)) * w);
+      const y = (v) => pad.top + h - ((v - min) / (max - min)) * h;
+
+      // Grade + rotulos do eixo Y
+      ctx.font = "12px system-ui, sans-serif";
+      ctx.textBaseline = "middle";
+      for (let s = 0; s <= 4; s++) {
+        const v = min + (max - min) * (s / 4);
+        const yy = y(v);
+        ctx.strokeStyle = "rgba(148,163,184,0.12)";
+        ctx.beginPath(); ctx.moveTo(pad.left, yy); ctx.lineTo(pad.left + w, yy); ctx.stroke();
+        ctx.fillStyle = "rgba(148,163,184,0.85)";
+        ctx.textAlign = "right";
+        ctx.fillText("R$ " + Math.round(v), pad.left - 8, yy);
+      }
+
+      // Linha do limite (tracejada)
+      const yl = y(LIMITE);
+      ctx.save();
+      ctx.setLineDash([6, 6]);
+      ctx.strokeStyle = "#f59e0b";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(pad.left, yl); ctx.lineTo(pad.left + w, yl); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = "#f59e0b";
+      ctx.textAlign = "left";
+      ctx.fillText("limite R$ " + Math.round(LIMITE), pad.left + 6, yl - 10);
+
+      // Area preenchida sob a linha
+      const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + h);
+      grad.addColorStop(0, "rgba(16,185,129,0.25)");
+      grad.addColorStop(1, "rgba(16,185,129,0)");
+      ctx.beginPath();
+      DADOS.forEach((d, i) => { const xx = x(i), yy = y(d.p); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); });
+      ctx.lineTo(x(DADOS.length - 1), pad.top + h);
+      ctx.lineTo(x(0), pad.top + h);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Linha do preco
+      ctx.beginPath();
+      DADOS.forEach((d, i) => { const xx = x(i), yy = y(d.p); i ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); });
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = "round";
+      ctx.stroke();
+
+      // Pontos + rotulos do eixo X
+      ctx.textAlign = "center";
+      const salto = Math.ceil(DADOS.length / 6);
+      DADOS.forEach((d, i) => {
+        const xx = x(i), yy = y(d.p);
+        ctx.beginPath();
+        ctx.arc(xx, yy, 4, 0, Math.PI * 2);
+        ctx.fillStyle = "#10b981";
+        ctx.fill();
+        ctx.strokeStyle = "#0f172a";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        if (i % salto === 0 || i === DADOS.length - 1) {
+          ctx.fillStyle = "rgba(148,163,184,0.85)";
+          ctx.fillText(d.t, xx, altura - 18);
+        }
+      });
+    }
+
+    desenhar();
+    window.addEventListener("resize", desenhar);
+  </script>
+</body>
+</html>
