@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Radar de Voos</title>
+  <title>Radar de Voos &mdash; Monitor de Passagens</title>
   <script src="https://cdn.tailwindcss.com"></script>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen">
 
   <div class="max-w-5xl mx-auto px-6 py-10">
 
-    <!-- Cabecalho -->
+    <!-- Cabeçalho -->
     <header class="mb-8 flex items-start justify-between flex-wrap gap-4">
       <div>
         <h1 class="text-3xl font-bold tracking-tight">Radar de Voos</h1>
@@ -18,7 +18,7 @@
           <span class="font-mono">NVT</span>
           <span class="mx-2 text-slate-600">&rarr;</span>
           <span class="font-mono">GIG / SDU</span>
-          <span class="ml-3 text-slate-500">&middot; monitoramento de precos</span>
+          <span class="ml-3 text-slate-500">&middot; monitoramento de preços</span>
         </p>
       </div>
       <span id="badge" class="text-sm px-3 py-1.5 rounded-full border"></span>
@@ -27,7 +27,7 @@
     <!-- Cards de resumo -->
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
       <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800">
-        <p class="text-slate-400 text-sm">Menor preco atual</p>
+        <p class="text-slate-400 text-sm">Menor preço atual</p>
         <p id="card-menor" class="text-2xl font-bold text-emerald-400 mt-1">--</p>
       </div>
       <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800">
@@ -35,24 +35,24 @@
         <p class="text-2xl font-bold mt-1">R$ 700,00</p>
       </div>
       <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800">
-        <p class="text-slate-400 text-sm">Ultima verificacao</p>
+        <p class="text-slate-400 text-sm">Última verificação</p>
         <p id="card-ultima" class="text-2xl font-bold mt-1">--</p>
       </div>
       <div class="bg-slate-900 rounded-2xl p-5 border border-slate-800">
-        <p class="text-slate-400 text-sm">Verificacoes registradas</p>
+        <p class="text-slate-400 text-sm">Verificações registradas</p>
         <p id="card-total" class="text-2xl font-bold mt-1">0</p>
       </div>
     </section>
 
-    <!-- Grafico -->
+    <!-- Gráfico -->
     <section class="bg-slate-900 rounded-2xl p-6 border border-slate-800 mb-8">
-      <h2 class="font-semibold mb-1">Evolucao do preco</h2>
+      <h2 class="font-semibold mb-1">Evolução do preço</h2>
       <p class="text-slate-500 text-sm mb-4">
-        Preco mais barato encontrado em cada verificacao (linha tracejada = seu limite).
+        Preço mais barato encontrado em cada verificação (linha tracejada = seu limite).
       </p>
       <canvas id="grafico"></canvas>
       <p id="sem-dados" class="hidden text-slate-500 text-sm py-16 text-center">
-        Ainda nao ha dados. Rode <span class="font-mono text-slate-300">python radar_voos.py --demo</span>
+        Ainda não há dados. Rode <span class="font-mono text-slate-300">python radar_voos.py --demo</span>
         e depois gere o dashboard novamente.
       </p>
     </section>
@@ -60,7 +60,7 @@
     <!-- Tabela -->
     <section class="bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-800">
-        <h2 class="font-semibold">Historico de verificacoes</h2>
+        <h2 class="font-semibold">Histórico de verificações</h2>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-sm">
@@ -71,7 +71,7 @@
               <th class="text-left px-5 py-3 font-medium">Ida</th>
               <th class="text-left px-5 py-3 font-medium">Volta</th>
               <th class="text-left px-5 py-3 font-medium">Cias</th>
-              <th class="text-right px-5 py-3 font-medium">Preco</th>
+              <th class="text-right px-5 py-3 font-medium">Preço</th>
               <th class="text-right px-5 py-3 font-medium">Status</th>
             </tr>
           </thead>
@@ -80,10 +80,11 @@
       </div>
     </section>
 
-    <p class="text-slate-600 text-xs mt-6 text-center">
-      Gerado automaticamente a partir de <span class="font-mono">radar_voos.db</span>
-      &middot; atualize rodando <span class="font-mono">python gerar_dashboard.py</span>
-    </p>
+    <!-- Rodapé -->
+    <footer class="mt-10 pt-6 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500 text-xs">
+      <span>Radar de Voos &mdash; monitor de passagens aéreas em Python &middot; dados de demonstração</span>
+      <a href="https://github.com/vgmmota" class="hover:text-slate-300 transition">github.com/vgmmota</a>
+    </footer>
 
   </div>
 
@@ -132,7 +133,7 @@
       tbody.appendChild(tr);
     });
 
-    // ---------- Grafico (Canvas puro) ----------
+    // ---------- Gráfico (Canvas puro) ----------
     const canvas = document.getElementById("grafico");
     const ctx = canvas.getContext("2d");
 
